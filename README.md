@@ -1,0 +1,45 @@
+# VozViva
+
+Aplicativo educacional inclusivo em Flutter para crianças não verbais ou minimamente verbais, com foco em estimular o uso espontâneo da voz por meio de jogos.
+
+## Características
+
+- ✅ Processamento de áudio 100% on-device
+- ✅ Funciona offline
+- ✅ Sem gravação ou envio de áudio
+- ✅ UX sem frustração: toda vocalização é válida
+- ✅ Arquitetura modular e escalável
+- ✅ Privacidade by design (LGPD/COPPA compliant)
+
+## Arquitetura
+
+O projeto segue Clean Architecture com organização Feature-First:
+
+- `core/`: Funcionalidades transversais (áudio, jogos, progresso)
+- `features/`: Jogos individuais
+- `shared/`: Componentes compartilhados
+
+## Tecnologias
+
+- Flutter 3.x
+- Riverpod 2.x (State Management)
+- Hive (Persistência local)
+- Record (Captura de áudio)
+- Autocorrelação (Detecção de pitch - implementação própria)
+
+## Desenvolvimento
+
+```bash
+# Instalar dependências
+flutter pub get
+
+# Gerar código (Riverpod, Hive)
+flutter pub run build_runner build --delete-conflicting-outputs
+
+# Executar testes
+flutter test
+
+# Executar app
+flutter run
+```
+
