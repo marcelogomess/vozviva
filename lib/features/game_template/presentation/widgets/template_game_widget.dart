@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/widgets/audio_visualizer.dart';
 import '../../../../shared/widgets/game_button.dart';
 import '../../../../shared/widgets/progress_indicator.dart';
-import '../../../../shared/themes/colors.dart';
 import '../../domain/entities/template_game_config.dart';
 
 /// Widget base para jogos
@@ -21,7 +20,8 @@ class TemplateGameWidget extends ConsumerStatefulWidget {
 }
 
 class _TemplateGameWidgetState extends ConsumerState<TemplateGameWidget> {
-  double _currentVolume = 0.0;
+  // TODO(template): conectar ao AudioEventBus (ver skill vozviva-game-development).
+  final double _currentVolume = 0.0;
   bool _isActive = false;
 
   @override

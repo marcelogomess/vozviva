@@ -9,7 +9,7 @@ Aplicativo educacional inclusivo em Flutter para crianças não verbais ou minim
 - ✅ Sem gravação ou envio de áudio
 - ✅ UX sem frustração: toda vocalização é válida
 - ✅ Arquitetura modular e escalável
-- ✅ Privacidade by design (LGPD/COPPA compliant)
+- ✅ Privacidade by design (conformidade LGPD/COPPA é um objetivo — ainda não validada; ver `docs/PROJECT_AUDIT.md`)
 
 ## Arquitetura
 
@@ -34,12 +34,25 @@ O projeto segue Clean Architecture com organização Feature-First:
 flutter pub get
 
 # Gerar código (Riverpod, Hive)
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 
 # Executar testes
 flutter test
 
 # Executar app
 flutter run
+
+# Gate de qualidade completo (pub get, codegen, analyze, test)
+./tool/check.sh
 ```
+
+## Documentação
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — arquitetura e status de implementação
+- [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md) — auditoria do projeto
+- [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md) — revisão de arquitetura e decisões pendentes
+- [docs/ROADMAP.md](docs/ROADMAP.md) — roadmap
+- [docs/DEVELOPMENT_GUIDELINES.md](docs/DEVELOPMENT_GUIDELINES.md) — padrões e Definition of Done
+- [docs/decisions/](docs/decisions/) — ADRs
+- [docs/CLAUDE_SKILLS.md](docs/CLAUDE_SKILLS.md) — Skills do Claude Code
 

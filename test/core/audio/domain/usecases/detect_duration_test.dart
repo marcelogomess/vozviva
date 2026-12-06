@@ -76,6 +76,34 @@ void main() {
       expect(result, equals(const Duration(seconds: 2)));
       expect(detectDuration.isActive, isFalse);
     });
+    test('honors a custom silenceThreshold', () {
+      final start = DateTime(2026);
+      detectDuration.onSoundStarted(start);
+
+      final early = detectDuration.checkSoundEnded(
+        start.add(const Duration(milliseconds: 600)),
+        silenceThreshold: const Duration(seconds: 1),
+      );
+      expect(early, isNull);
+
+      final later = detectDuration.checkSoundEnded(
+        start.add(const Duration(seconds: 1)),
+        silenceThreshold: const Duration(seconds: 1),
+      );
+      expect(later, const Duration(seconds: 1));
+    });
+
+    test('continuous sound keeps the detection active', () {
+      final start = DateTime(2026);
+      for (var ms = 0; ms <= 2000; ms += 100) {
+        detectDuration.onSoundStarted(start.add(Duration(milliseconds: ms)));
+        expect(
+          detectDuration.checkSoundEnded(start.add(Duration(milliseconds: ms))),
+          isNull,
+        );
+      }
+      expect(detectDuration.isActive, isTrue);
+      expect(detectDuration.soundStartTime, start);
+    });
   });
 }
-

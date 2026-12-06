@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '../../../../shared/widgets/audio_visualizer.dart';
 import '../../../../shared/widgets/game_button.dart';
 import '../../../../shared/widgets/progress_indicator.dart';
@@ -18,53 +21,67 @@ class VolumeGameWidget extends StatelessWidget {
     required this.onStop,
   });
 
+  /// Tamanho máximo do visualizador em telas grandes.
+  static const double _maxVisualizerSize = 250;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Visualizador de áudio
-        AudioVisualizer(
-          volume: currentVolume,
-          isActive: isActive,
-          width: 250,
-          height: 250,
-        ),
-        const SizedBox(height: 32),
-        
-        // Instruções
-        Text(
-          isActive
-              ? 'Fale mais alto para ganhar pontos!'
-              : 'Toque em "Iniciar" para começar',
-          style: Theme.of(context).textTheme.headlineMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 24),
-        
-        // Botões de controle
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            GameButton(
-              text: isActive ? 'Parar' : 'Iniciar',
-              icon: isActive ? Icons.stop : Icons.play_arrow,
-              onPressed: isActive ? onStop : onStart,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // O visualizador encolhe em telas baixas (paisagem, celulares
+        // pequenos, fonte ampliada) para que o botão Iniciar/Parar nunca
+        // fique fora da tela. Antes: overflow de 107px em 800x600.
+        final visualizerSize = math.max(
+          96.0,
+          math.min(_maxVisualizerSize, constraints.maxHeight * 0.4),
+        );
+
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Visualizador de áudio
+                AudioVisualizer(
+                  volume: currentVolume,
+                  isActive: isActive,
+                  width: visualizerSize,
+                  height: visualizerSize,
+                ),
+                const SizedBox(height: 24),
+
+                // Instruções
+                Text(
+                  isActive
+                      ? 'Fale mais alto para ganhar pontos!'
+                      : 'Toque em "Iniciar" para começar',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+
+                // Botões de controle
+                GameButton(
+                  text: isActive ? 'Parar' : 'Iniciar',
+                  icon: isActive ? Icons.stop : Icons.play_arrow,
+                  onPressed: isActive ? onStop : onStart,
+                ),
+                const SizedBox(height: 24),
+
+                // Indicador de progresso
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                  child: GameProgressIndicator(
+                    progress: currentVolume,
+                    label: 'Volume Atual',
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        const SizedBox(height: 32),
-        
-        // Indicador de progresso
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0),
-          child: GameProgressIndicator(
-            progress: currentVolume,
-            label: 'Volume Atual',
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
-

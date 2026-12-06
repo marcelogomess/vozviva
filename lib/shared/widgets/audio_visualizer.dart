@@ -23,7 +23,7 @@ class AudioVisualizer extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
         color: AppColors.audioVisualizerInactive,
       ),
@@ -80,7 +80,7 @@ class AudioVisualizerPainter extends CustomPainter {
     final radius = (size.width / 2) * volume;
 
     final paint = Paint()
-      ..color = AppColors.audioVisualizerActive.withOpacity(0.3)
+      ..color = AppColors.audioVisualizerActive.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
 
     canvas.drawCircle(center, radius, paint);

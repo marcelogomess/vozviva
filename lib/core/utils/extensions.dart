@@ -1,7 +1,7 @@
 /// Extensões úteis
 extension DoubleExtensions on double {
   /// Clamp entre 0.0 e 1.0
-  double clamp01() => clamp(0.0, 1.0);
+  double clamp01() => clamp(0.0, 1.0).toDouble();
   
   /// Normaliza valor para escala 0-1
   double normalize(double min, double max) {

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 import 'package:dartz/dartz.dart';
 import '../../domain/repositories/audio_processor_repository.dart';
 import '../../domain/entities/audio_event.dart';
@@ -13,12 +12,18 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/utils/constants.dart';
 
-/// Implementação do repositório de processamento de áudio
+/// Implementação do repositório de processamento de áudio.
+///
+/// Transforma blocos de amostras PCM em [AudioEvent]s. Todo o processamento
+/// acontece em memória, no dispositivo. Ver
+/// docs/decisions/0002-audio-pipeline-lifecycle.md e
+/// docs/decisions/0003-vocalization-duration-semantics.md.
 class AudioProcessorRepositoryImpl implements AudioProcessorRepository {
   final AudioStreamDataSource _dataSource;
   final DetectVolume _detectVolume;
   final DetectDuration _detectDuration;
   final DetectPitch _detectPitch;
+  final DateTime Function() _now;
 
   StreamController<AudioEvent>? _eventController;
   StreamSubscription<List<int>>? _audioSubscription;
@@ -30,111 +35,148 @@ class AudioProcessorRepositoryImpl implements AudioProcessorRepository {
     this._dataSource,
     this._detectVolume,
     this._detectDuration,
-    this._detectPitch,
-  );
+    this._detectPitch, {
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   @override
   Future<Either<Failure, Stream<AudioEvent>>> startProcessing(
     AudioConfig config,
   ) async {
+    if (_eventController != null) {
+      return const Left(AudioFailure('Processing already started'));
+    }
+
+    // Fechado em stopProcessing()/_resetAfterFailedStart().
+    // ignore: close_sinks
+    final controller = StreamController<AudioEvent>.broadcast();
+    _eventController = controller;
+    _currentConfig = config;
+
     try {
-      if (_eventController != null) {
-        return const Left(AudioFailure('Processing already started'));
-      }
-
-      _currentConfig = config;
-      _eventController = StreamController<AudioEvent>.broadcast();
-
       // Iniciar captura de áudio
       final audioStream = await _dataSource.startCapture();
 
       // Processar stream de áudio
       _audioSubscription = audioStream.listen(
-        (samples) => _processAudioSamples(samples),
-        onError: (error) {
-          _eventController?.add(AudioError(error.toString()));
-        },
+        _processAudioSamples,
+        onError: (Object error) => _emit(AudioError(error.toString())),
       );
 
-      // Timer para processamento periódico
+      // Timer para processamento periódico (detecção de fim de som)
       _processingTimer = Timer.periodic(
         AppConstants.audioProcessingInterval,
         (_) => _processPeriodic(),
       );
 
-      return Right(_eventController!.stream);
+      return Right(controller.stream);
     } on PermissionException catch (e) {
+      await _resetAfterFailedStart();
       return Left(PermissionFailure(e.message));
     } on AudioException catch (e) {
+      await _resetAfterFailedStart();
       return Left(AudioFailure(e.message));
     } catch (e) {
+      await _resetAfterFailedStart();
       return Left(AudioFailure('Failed to start processing: $e'));
     }
   }
 
+  /// Sem este reset, uma falha (ex.: permissão negada) deixava o
+  /// controller não-nulo e toda tentativa seguinte retornava
+  /// "Processing already started".
+  Future<void> _resetAfterFailedStart() async {
+    await _eventController?.close();
+    _eventController = null;
+    _currentConfig = null;
+  }
+
+  void _emit(AudioEvent event) {
+    final controller = _eventController;
+    if (controller != null && !controller.isClosed) {
+      controller.add(event);
+    }
+  }
+
   void _processAudioSamples(List<int> samples) {
-    if (_currentConfig == null) return;
+    final config = _currentConfig;
+    if (config == null) return;
 
     final volume = _detectVolume.calculateRMS(samples);
-    final timestamp = DateTime.now();
+    final timestamp = _now();
 
-    // Atualizar métricas atuais
+    _emit(VolumeDetected(volume));
+
+    if (_detectVolume.isVolumeAboveThreshold(volume, config.volumeThreshold)) {
+      final wasActive = _detectDuration.isActive;
+      // Deve ser chamado para TODO bloco acima do limiar: atualiza o instante
+      // do último som. Antes era chamado só na transição, o que fazia
+      // vocalizações contínuas serem cortadas a cada `silenceThreshold`.
+      _detectDuration.onSoundStarted(timestamp);
+      if (!wasActive) {
+        _emit(const SoundStarted());
+      }
+    }
+
     _currentMetrics = AudioMetrics(
       volume: volume,
       duration: _detectDuration.isActive
-          ? timestamp.difference(
-              _detectDuration.soundStartTime ?? timestamp,
-            )
+          ? timestamp.difference(_detectDuration.soundStartTime ?? timestamp)
           : Duration.zero,
       timestamp: timestamp,
     );
 
-    // Emitir evento de volume
-    _eventController?.add(VolumeDetected(volume));
-
-    // Verificar início/fim de som
-    if (_detectVolume.isVolumeAboveThreshold(
-      volume,
-      _currentConfig!.volumeThreshold,
-    )) {
-      if (!_detectDuration.isActive) {
-        _detectDuration.onSoundStarted(timestamp);
-        _eventController?.add(const SoundStarted());
-      }
-    }
-
     // Detecção de pitch (se habilitada)
-    if (_currentConfig!.enablePitchDetection) {
+    if (config.enablePitchDetection) {
       final pitch = _detectPitch.detectPitch(
         samples,
         AppConstants.audioSampleRate,
       );
       if (pitch != null) {
-        _eventController?.add(PitchDetected(pitch));
+        _emit(PitchDetected(pitch));
         _currentMetrics = _currentMetrics?.copyWith(pitch: pitch);
       }
     }
   }
 
   void _processPeriodic() {
-    if (_currentConfig == null) return;
+    final config = _currentConfig;
+    if (config == null) return;
 
-    final now = DateTime.now();
-    final duration = _detectDuration.checkSoundEnded(now);
+    final duration = _detectDuration.checkSoundEnded(
+      _now(),
+      silenceThreshold: config.silenceThreshold,
+    );
+    if (duration == null) return;
+    // A duração reportada inclui a janela de silêncio final; o filtro de
+    // ruído compara apenas o tempo efetivamente sonoro.
+    _emitSoundEndedIfValid(
+      duration,
+      config,
+      voicedDuration: duration - config.silenceThreshold,
+    );
+  }
 
-    if (duration != null) {
-      // Validar duração
-      if (duration >= _currentConfig!.minSoundDuration &&
-          duration <= _currentConfig!.maxSoundDuration) {
-        _eventController?.add(SoundEnded(duration));
-      }
+  /// Sons cujo tempo sonoro é menor que `minSoundDuration` são tratados
+  /// como ruído (cliques, batidas). Sons longos NUNCA são descartados: toda
+  /// vocalização é válida (ADR 0003).
+  ///
+  /// [duration] é o valor reportado em `SoundEnded` (semântica inalterada).
+  void _emitSoundEndedIfValid(
+    Duration? duration,
+    AudioConfig config, {
+    required Duration voicedDuration,
+  }) {
+    if (duration == null) return;
+    if (voicedDuration >= config.minSoundDuration) {
+      _emit(SoundEnded(duration));
     }
   }
 
   @override
   Future<Either<Failure, void>> stopProcessing() async {
     try {
-      await _processingTimer?.cancel();
+      _processingTimer?.cancel();
       _processingTimer = null;
 
       await _audioSubscription?.cancel();
@@ -142,10 +184,12 @@ class AudioProcessorRepositoryImpl implements AudioProcessorRepository {
 
       await _dataSource.stopCapture();
 
-      // Forçar fim de detecção de duração
-      final duration = _detectDuration.forceEnd(DateTime.now());
-      if (duration != null) {
-        _eventController?.add(SoundEnded(duration));
+      // Forçar fim de detecção de duração (antes de fechar o controller)
+      final config = _currentConfig;
+      final duration = _detectDuration.forceEnd(_now());
+      if (config != null && duration != null) {
+        // Parada durante o som: não há janela de silêncio a descontar.
+        _emitSoundEndedIfValid(duration, config, voicedDuration: duration);
       }
 
       await _eventController?.close();
@@ -169,4 +213,3 @@ class AudioProcessorRepositoryImpl implements AudioProcessorRepository {
     return _eventController != null && _dataSource.isCapturing;
   }
 }
-

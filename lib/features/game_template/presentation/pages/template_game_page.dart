@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/themes/app_theme.dart';
-import '../../../../shared/widgets/audio_visualizer.dart';
-import '../../../../shared/widgets/game_button.dart';
-import '../../../../shared/widgets/progress_indicator.dart';
 import '../../domain/entities/template_game_config.dart';
 import '../widgets/template_game_widget.dart';
 

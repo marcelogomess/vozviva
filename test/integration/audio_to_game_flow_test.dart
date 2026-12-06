@@ -9,7 +9,7 @@ void main() {
     test('should process volume event and return game result', () {
       // Arrange
       final processVocalInput = BaseProcessVocalInput();
-      final volumeEvent = VolumeDetected(0.7);
+      final volumeEvent = const VolumeDetected(0.7);
       const gameState = GameStateRunning(
         gameId: 'test_game',
         isActive: true,
@@ -49,7 +49,7 @@ void main() {
     test('should process sound ended event', () {
       // Arrange
       final processVocalInput = BaseProcessVocalInput();
-      final soundEndedEvent = SoundEnded(const Duration(seconds: 2));
+      final soundEndedEvent = const SoundEnded(Duration(seconds: 2));
       const gameState = GameStateRunning(
         gameId: 'test_game',
         isActive: true,
@@ -67,4 +67,3 @@ void main() {
     });
   });
 }
-

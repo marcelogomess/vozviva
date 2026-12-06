@@ -25,7 +25,6 @@ void main() {
       // Arrange
       const state = GameStateFinished(
         gameId: 'test_game',
-        isActive: false,
         score: 100,
         elapsedTime: Duration(seconds: 60),
         finalScore: 100,
@@ -43,7 +42,6 @@ void main() {
       // Arrange
       const state = GameStateFinished(
         gameId: 'test_game',
-        isActive: false,
         score: 50,
         elapsedTime: Duration(seconds: 60),
         finalScore: 50,
@@ -59,11 +57,11 @@ void main() {
 
     test('should calculate progress for running state', () {
       // Arrange
-      final state = GameStateRunning(
+      const state = GameStateRunning(
         gameId: 'test_game',
         isActive: true,
         score: 50,
-        elapsedTime: const Duration(seconds: 30),
+        elapsedTime: Duration(seconds: 30),
         currentLevel: 1,
         interactionsCount: 10,
       );
@@ -77,4 +75,3 @@ void main() {
     });
   });
 }
-

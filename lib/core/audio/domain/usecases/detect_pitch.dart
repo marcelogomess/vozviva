@@ -1,7 +1,17 @@
-import 'dart:math';
 import '../../../../core/utils/constants.dart';
 
-/// Use case para detecção de pitch (frequência fundamental)
+/// Use case para detecção de pitch (frequência fundamental).
+///
+/// Limitações conhecidas (caracterizadas em
+/// test/core/audio/domain/usecases/detect_pitch_test.dart; ver
+/// docs/ARCHITECTURE_REVIEW.md §Audio):
+/// - A correlação não é normalizada pela energia do sinal, então o limiar
+///   fixo de 0.3 só é atingido com amplitude de ~78% do fundo de escala.
+///   Vozes em volume normal retornam `null`.
+/// - Ignora `AudioConfig.minPitchHz/maxPitchHz` (usa as constantes).
+/// - Custo O(N × P) no isolate de UI. Desabilitado por padrão
+///   (`AudioConfig.enablePitchDetection = false`).
+/// Não altere o algoritmo sem antes atualizar os testes de caracterização.
 class DetectPitch {
   /// Detecta frequência fundamental usando autocorrelação
   /// Retorna pitch em Hz ou null se não detectado
@@ -18,7 +28,9 @@ class DetectPitch {
     double maxCorrelation = 0.0;
     int bestPeriod = 0;
 
-    for (int period = minPeriod; period <= maxPeriod && period < normalized.length ~/ 2; period++) {
+    for (int period = minPeriod;
+        period <= maxPeriod && period < normalized.length ~/ 2;
+        period++) {
       double correlation = 0.0;
       int count = 0;
 
@@ -44,4 +56,3 @@ class DetectPitch {
     return null;
   }
 }
-

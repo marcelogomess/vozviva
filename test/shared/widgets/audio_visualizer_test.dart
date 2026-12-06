@@ -10,7 +10,7 @@ void main() {
 
       // Act
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: AudioVisualizer(
               volume: volume,
@@ -27,7 +27,7 @@ void main() {
     testWidgets('should display mic icon when active', (tester) async {
       // Arrange & Act
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: AudioVisualizer(
               volume: 0.5,
@@ -44,7 +44,7 @@ void main() {
     testWidgets('should display mic_off icon when inactive', (tester) async {
       // Arrange & Act
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: AudioVisualizer(
               volume: 0.5,
@@ -59,4 +59,3 @@ void main() {
     });
   });
 }
-

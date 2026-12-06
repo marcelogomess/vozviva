@@ -14,11 +14,11 @@ void main() {
 
     test('should not adapt if not enough interactions', () {
       // Arrange
-      final state = GameStateRunning(
+      final state = const GameStateRunning(
         gameId: 'test_game',
         isActive: true,
         score: 50,
-        elapsedTime: const Duration(seconds: 30),
+        elapsedTime: Duration(seconds: 30),
         currentLevel: 1,
         interactionsCount: 2,
       );
@@ -37,11 +37,11 @@ void main() {
 
     test('should increase difficulty for high success rate', () {
       // Arrange
-      final state = GameStateRunning(
+      final state = const GameStateRunning(
         gameId: 'test_game',
         isActive: true,
         score: 50,
-        elapsedTime: const Duration(seconds: 30),
+        elapsedTime: Duration(seconds: 30),
         currentLevel: 1,
         interactionsCount: 10,
       );
@@ -66,11 +66,11 @@ void main() {
 
     test('should decrease difficulty for low success rate', () {
       // Arrange
-      final state = GameStateRunning(
+      final state = const GameStateRunning(
         gameId: 'test_game',
         isActive: true,
         score: 50,
-        elapsedTime: const Duration(seconds: 30),
+        elapsedTime: Duration(seconds: 30),
         currentLevel: 5,
         interactionsCount: 10,
       );
@@ -94,4 +94,3 @@ void main() {
     });
   });
 }
-

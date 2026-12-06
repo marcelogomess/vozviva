@@ -68,7 +68,6 @@ class GameStateFinished extends GameState {
 
   const GameStateFinished({
     required super.gameId,
-    required super.isActive,
     required super.score,
     required super.elapsedTime,
     required this.finalScore,

@@ -10,7 +10,7 @@ void main() {
 
       // Act
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: GameButton(text: text),
           ),
@@ -50,7 +50,7 @@ void main() {
     testWidgets('should display icon when provided', (tester) async {
       // Arrange & Act
       await tester.pumpWidget(
-        MaterialApp(
+        const MaterialApp(
           home: Scaffold(
             body: GameButton(
               text: 'Test',
@@ -63,6 +63,23 @@ void main() {
       // Assert
       expect(find.byIcon(Icons.play_arrow), findsOneWidget);
     });
+    testWidgets('does not overflow with enlarged system font (regression)',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: Scaffold(
+              body: Center(
+                child: GameButton(text: 'Iniciar', icon: Icons.play_arrow),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Iniciar'), findsOneWidget);
+    });
   });
 }
-

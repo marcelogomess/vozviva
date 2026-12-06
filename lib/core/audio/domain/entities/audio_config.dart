@@ -3,9 +3,17 @@ import '../../../../core/utils/constants.dart';
 
 /// Configuração do processamento de áudio
 class AudioConfig extends Equatable {
+  /// RMS normalizado (0.0–1.0) a partir do qual um bloco conta como som.
   final double volumeThreshold;
+
+  /// Sons mais curtos que isto são tratados como ruído (sem `SoundEnded`).
   final Duration minSoundDuration;
+
+  /// Referência para jogos (ex.: escalar feedback). NÃO é usado para
+  /// descartar vocalizações longas — toda vocalização é válida (ADR 0003).
   final Duration maxSoundDuration;
+
+  /// Silêncio contínuo necessário para considerar que o som terminou.
   final Duration silenceThreshold;
   final bool enablePitchDetection;
   final double minPitchHz;
@@ -52,4 +60,3 @@ class AudioConfig extends Equatable {
         maxPitchHz,
       ];
 }
-

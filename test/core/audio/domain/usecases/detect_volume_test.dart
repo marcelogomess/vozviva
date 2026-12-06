@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vozviva/core/audio/domain/usecases/detect_volume.dart';
+import 'package:vozviva/core/utils/constants.dart';
+
+import '../../../../helpers/audio_fakes.dart';
 
 void main() {
   group('DetectVolume', () {
@@ -78,6 +81,18 @@ void main() {
       // Assert
       expect(result, isTrue);
     });
+    test('RMS of a sine equals amplitude / sqrt(2)', () {
+      final samples = sineSamples(frequencyHz: 220, amplitude: 0.5);
+      expect(detectVolume.calculateRMS(samples), closeTo(0.3536, 0.005));
+    });
+
+    test(
+        'calibration gap: a typical speech level (~-20 dBFS) stays below '
+        'the default threshold', () {
+      // Característica documentada em docs/ARCHITECTURE_REVIEW.md (D-1).
+      final samples = sineSamples(frequencyHz: 220, amplitude: 0.1);
+      final rms = detectVolume.calculateRMS(samples);
+      expect(rms, lessThan(AppConstants.defaultVolumeThreshold));
+    });
   });
 }
-

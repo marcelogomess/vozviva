@@ -2,60 +2,87 @@ import 'dart:async';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../domain/entities/audio_event.dart';
 import '../../domain/repositories/audio_processor_repository.dart';
-import '../../domain/entities/audio_config.dart';
 import 'audio_processor_provider.dart';
 
 part 'audio_event_bus_provider.g.dart';
 
-/// Provider para Event Bus de áudio (stream de eventos)
-@riverpod
+/// Event Bus de áudio: ponto único por onde jogos recebem [AudioEvent]s.
+///
+/// Contrato de ciclo de vida (ver docs/decisions/0002-audio-pipeline-lifecycle.md):
+/// - `keepAlive`: o bus não é destruído só porque ninguém o observa.
+/// - Quem chama [start] é responsável por chamar [stop] (ex.: no `dispose`
+///   da página e quando o app vai para segundo plano).
+/// - [start] e [stop] são idempotentes.
+/// - Se o provider for descartado com captura ativa, o microfone é parado.
+@Riverpod(keepAlive: true)
 class AudioEventBus extends _$AudioEventBus {
   StreamSubscription<AudioEvent>? _subscription;
   StreamController<AudioEvent>? _controller;
+  late AudioProcessorRepository _repository;
+  bool _isRunning = false;
 
   @override
   Stream<AudioEvent> build() {
-    _controller = StreamController<AudioEvent>.broadcast();
+    _repository = ref.watch(audioProcessorRepositoryProvider);
+    final controller = StreamController<AudioEvent>.broadcast();
+    _controller = controller;
 
+    final repository = _repository;
     ref.onDispose(() {
       _subscription?.cancel();
-      _controller?.close();
+      _subscription = null;
+      if (_isRunning) {
+        _isRunning = false;
+        // Garantia de privacidade: nunca deixar o microfone aberto.
+        unawaited(repository.stopProcessing());
+      }
+      controller.close();
     });
 
-    return _controller!.stream;
+    return controller.stream;
   }
 
-  /// Inicia processamento de áudio e encaminha eventos para o bus
-  Future<void> start() async {
-    final repository = ref.read(audioProcessorRepositoryProvider);
-    final config = ref.read(audioConfigStateProvider);
+  /// Indica se a captura está ativa.
+  bool get isRunning => _isRunning;
 
-    final result = await repository.startProcessing(config);
-    
+  /// Inicia processamento de áudio e encaminha eventos para o bus.
+  /// Falhas são emitidas como [AudioError].
+  Future<void> start() async {
+    if (_isRunning) return;
+
+    final config = ref.read(audioConfigStateProvider);
+    final result = await _repository.startProcessing(config);
+
     result.fold(
-      (failure) {
-        _controller?.add(AudioError(failure.message));
-      },
+      (failure) => _emit(AudioError(failure.message)),
       (stream) {
+        _isRunning = true;
         _subscription = stream.listen(
-          (event) => _controller?.add(event),
-          onError: (error) => _controller?.add(AudioError(error.toString())),
+          _emit,
+          onError: (Object error) => _emit(AudioError(error.toString())),
         );
       },
     );
   }
 
-  /// Para processamento de áudio
+  /// Para processamento de áudio (libera o microfone).
   Future<void> stop() async {
+    if (!_isRunning) return;
+    _isRunning = false;
+    // Parar o repositório antes de cancelar permite que o SoundEnded final
+    // (vocalização em andamento) ainda seja entregue.
+    await _repository.stopProcessing();
     await _subscription?.cancel();
-    final repository = ref.read(audioProcessorRepositoryProvider);
-    await repository.stopProcessing();
+    _subscription = null;
+  }
+
+  /// Obtém o stream de eventos diretamente
+  Stream<AudioEvent> get stream => _controller?.stream ?? const Stream.empty();
+
+  void _emit(AudioEvent event) {
+    final controller = _controller;
+    if (controller != null && !controller.isClosed) {
+      controller.add(event);
+    }
   }
 }
-
-/// Provider helper para acessar o stream diretamente (não inicia automaticamente)
-@riverpod
-Stream<AudioEvent> audioEventStream(AudioEventStreamRef ref) {
-  return ref.watch(audioEventBusProvider);
-}
-

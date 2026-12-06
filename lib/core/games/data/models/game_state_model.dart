@@ -53,7 +53,6 @@ class GameStateModel {
     if (!isActive && score > 0) {
       return GameStateFinished(
         gameId: gameId,
-        isActive: false,
         score: score,
         elapsedTime: Duration(seconds: elapsedTimeSeconds),
         finalScore: score,

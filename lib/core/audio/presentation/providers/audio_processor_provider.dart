@@ -9,8 +9,15 @@ import '../../domain/usecases/detect_pitch.dart';
 
 part 'audio_processor_provider.g.dart';
 
+// Todos os providers de infraestrutura de áudio são `keepAlive`.
+//
+// O microfone é um recurso de hardware único, com ciclo de vida explícito
+// (start/stop). Com `autoDispose`, um `ref.read` sem listener destruía o
+// repositório e o data source logo após o start, encerrando a captura.
+// Ver docs/decisions/0002-audio-pipeline-lifecycle.md.
+
 /// Provider para AudioStreamDataSource
-@riverpod
+@Riverpod(keepAlive: true)
 AudioStreamDataSource audioStreamDataSource(AudioStreamDataSourceRef ref) {
   final dataSource = AudioStreamDataSource();
   ref.onDispose(() => dataSource.dispose());
@@ -18,25 +25,25 @@ AudioStreamDataSource audioStreamDataSource(AudioStreamDataSourceRef ref) {
 }
 
 /// Provider para DetectVolume
-@riverpod
+@Riverpod(keepAlive: true)
 DetectVolume detectVolume(DetectVolumeRef ref) {
   return DetectVolume();
 }
 
-/// Provider para DetectDuration
-@riverpod
+/// Provider para DetectDuration (stateful: uma instância por pipeline)
+@Riverpod(keepAlive: true)
 DetectDuration detectDuration(DetectDurationRef ref) {
   return DetectDuration();
 }
 
 /// Provider para DetectPitch
-@riverpod
+@Riverpod(keepAlive: true)
 DetectPitch detectPitch(DetectPitchRef ref) {
   return DetectPitch();
 }
 
 /// Provider para AudioProcessorRepository
-@riverpod
+@Riverpod(keepAlive: true)
 AudioProcessorRepository audioProcessorRepository(
   AudioProcessorRepositoryRef ref,
 ) {
@@ -49,7 +56,7 @@ AudioProcessorRepository audioProcessorRepository(
 }
 
 /// Provider para AudioConfig (configurável)
-@riverpod
+@Riverpod(keepAlive: true)
 class AudioConfigState extends _$AudioConfigState {
   @override
   AudioConfig build() => const AudioConfig();
@@ -58,4 +65,3 @@ class AudioConfigState extends _$AudioConfigState {
     state = config;
   }
 }
-

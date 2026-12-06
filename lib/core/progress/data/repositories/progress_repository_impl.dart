@@ -5,7 +5,7 @@ import '../../data/datasources/local_progress_datasource.dart';
 import '../../../../core/error/failures.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/utils/constants.dart';
-import '../../games/domain/entities/game_result.dart';
+import '../../../games/domain/entities/game_result.dart';
 
 /// Implementação do repositório de progresso
 class ProgressRepositoryImpl implements ProgressRepository {
@@ -22,7 +22,7 @@ class ProgressRepositoryImpl implements ProgressRepository {
         // Criar progresso inicial
         final initialProgress = UserProgress(
           userId: userId,
-          gameProgresses: {},
+          gameProgresses: const {},
           currentSession: SessionStats(
             startTime: DateTime.now(),
             totalPlayTime: Duration.zero,

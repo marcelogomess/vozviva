@@ -30,9 +30,13 @@ class GameButton extends StatelessWidget {
         ? Size(width ?? 200, height ?? 80)
         : Size(width ?? 150, height ?? 60);
 
-    return SizedBox(
-      width: size.width,
-      height: size.height,
+    // Tamanho MÍNIMO (não fixo): o botão cresce com fonte ampliada do
+    // sistema em vez de cortar o texto (antes: overflow com textos largos).
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: size.width,
+        minHeight: size.height,
+      ),
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
@@ -44,6 +48,7 @@ class GameButton extends StatelessWidget {
           elevation: 4,
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
@@ -63,4 +68,3 @@ class GameButton extends StatelessWidget {
     );
   }
 }
-

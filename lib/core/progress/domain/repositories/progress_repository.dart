@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
 import '../../../../core/error/failures.dart';
 import '../entities/user_progress.dart';
-import '../../games/domain/entities/game_result.dart';
+import '../../../games/domain/entities/game_result.dart';
 
 /// Repositório para progresso do usuário
 abstract class ProgressRepository {

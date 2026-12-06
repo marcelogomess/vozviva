@@ -84,7 +84,6 @@ class GameStateNotifier extends _$GameStateNotifier {
   void finishGame(bool isSuccess) {
     state = GameStateFinished(
       gameId: state.gameId,
-      isActive: false,
       score: state.score,
       elapsedTime: state.elapsedTime,
       finalScore: state.score,

@@ -1,16 +1,23 @@
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:record/record.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/utils/constants.dart';
+import 'pcm16_decoder.dart';
 
-/// Data source para captura de stream de áudio
+/// Data source para captura de stream de áudio do microfone.
+///
+/// PRIVACIDADE: usa exclusivamente `startStream` (amostras em memória).
+/// Nunca use `AudioRecorder.start(path: ...)` — isso grava em arquivo.
+/// Ver .claude/skills/vozviva-security-privacy/SKILL.md.
 class AudioStreamDataSource {
   final AudioRecorder _recorder = AudioRecorder();
+  final Pcm16Decoder _decoder = Pcm16Decoder();
   StreamController<List<int>>? _streamController;
   StreamSubscription<Uint8List>? _subscription;
   bool _isRecording = false;
 
-  /// Inicia captura de áudio e retorna stream
+  /// Inicia captura de áudio e retorna stream de amostras PCM16.
   Future<Stream<List<int>>> startCapture() async {
     if (_isRecording) {
       throw AudioException('Audio capture already started');
@@ -22,9 +29,10 @@ class AudioStreamDataSource {
         throw PermissionException('Microphone permission not granted');
       }
 
+      _decoder.reset();
       _streamController = StreamController<List<int>>.broadcast();
 
-      // Configurar stream de áudio
+      // Configurar stream de áudio (somente memória, sem arquivo)
       final stream = await _recorder.startStream(
         const RecordConfig(
           sampleRate: AppConstants.audioSampleRate,
@@ -35,11 +43,12 @@ class AudioStreamDataSource {
 
       _subscription = stream.listen(
         (data) {
-          // Converter Uint8List para List<int> (PCM16 = 2 bytes por sample)
-          final samples = data.buffer.asInt16List();
-          _streamController?.add(samples.toList());
+          final samples = _decoder.convert(data);
+          if (samples.isNotEmpty) {
+            _streamController?.add(samples);
+          }
         },
-        onError: (error) {
+        onError: (Object error) {
           _streamController?.addError(
             AudioException('Error capturing audio: $error'),
           );
@@ -50,6 +59,10 @@ class AudioStreamDataSource {
       return _streamController!.stream;
     } catch (e) {
       _isRecording = false;
+      await _subscription?.cancel();
+      _subscription = null;
+      await _streamController?.close();
+      _streamController = null;
       if (e is AudioException || e is PermissionException) {
         rethrow;
       }
@@ -68,6 +81,7 @@ class AudioStreamDataSource {
 
       _subscription = null;
       _streamController = null;
+      _decoder.reset();
       _isRecording = false;
     } catch (e) {
       throw AudioException('Failed to stop audio capture: $e');
@@ -83,4 +97,3 @@ class AudioStreamDataSource {
     await _recorder.dispose();
   }
 }
-
