@@ -168,7 +168,7 @@ Remaining gaps: `GameEngineRepositoryImpl`, `ProgressRepositoryImpl`/Hive dataso
 | Android `flutter build apk --debug` | see below | see below |
 | iOS build | Not possible (no Xcode project; Windows host) | — |
 
-Android build: BUILD_RESULT_PLACEHOLDER
+Android build: **inconclusive.** Two attempts in Docker (Flutter 3.38.5 image, 8 GB VM). The first ran alongside the tests and took down the Docker engine. The second, capped at 6 GB, reached `assembleDebug` and the Gradle JVM aborted after 351 s (exit −6, native out-of-memory; `gradle.properties` asks for a 4 GB heap). That is an environment limit, not evidence about the build scripts. Gradle never reported a configuration error before the crash, but the Groovy/KTS duplication (P-2) is still unverified. Next: build on a machine with a local SDK and ≥16 GB RAM, or lower `org.gradle.jvmargs` for CI.
 
 ## 16. Prioritized recommendations
 
